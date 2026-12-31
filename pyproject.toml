@@ -4,13 +4,13 @@ build-backend = "hatchling.build"
 
 [project]
 name = "grammask"
-description = "Constrained decoding for LLMs in readable pure Python: JSON Schema in, token masks out, no dead ends."
+description = "Structured output you can prove: fits JSON Schemas to OpenAI and Claude, checks replies while they stream, and masks tokens for local models."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [{ name = "majinbuu-code" }]
-keywords = ["llm", "structured-output", "constrained-decoding", "json-schema", "logits-processor"]
+keywords = ["llm", "structured-output", "json-schema", "openai", "anthropic", "claude", "constrained-decoding", "logits-processor"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",

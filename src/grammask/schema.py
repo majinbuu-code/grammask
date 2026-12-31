@@ -470,6 +470,38 @@ class Schema:
                 return False
         return True
 
+    def accepts(self, value: Any, term: Term | None = None) -> bool:
+        """Is this parsed JSON value valid?"""
+        return any(self._holds(s, value) for s in self.shapes(self.root if term is None else term))
+
+    def _holds(self, shape: Shape, value: Any) -> bool:
+        if isinstance(shape, Null):
+            return value is None
+        if isinstance(shape, Bool):
+            return value is shape.value
+        if isinstance(shape, Num):
+            if isinstance(value, bool) or not isinstance(value, (int, float, Decimal)):
+                return False
+            if shape.regex is nums.JSON_NUMBER:
+                return True
+            return rx.matches(shape.regex, nums.to_text(nums.to_decimal(value)))
+        if isinstance(shape, Str):
+            return isinstance(value, str) and rx.matches(shape.regex, value)
+        if not isinstance(value, (list, dict)):
+            return False
+        if len(value) < shape.lo or (shape.hi is not None and len(value) > shape.hi):
+            return False
+        if isinstance(shape, Arr):
+            return isinstance(value, list) and all(
+                self.accepts(v, shape.item(i)) for i, v in enumerate(value)
+            )
+        if not isinstance(value, dict):
+            return False
+        terms = ((shape.value(name), v) for name, v in value.items())
+        return shape.required <= value.keys() and all(
+            term is not None and self.accepts(v, term) for term, v in terms
+        )
+
     # --------------------------------------------------------------- negation
 
     def _negate(self, shapes: tuple[Shape, ...]) -> tuple[Shape, ...]:

@@ -97,7 +97,7 @@ def test_schema_text_keeps_exact_decimals():
     [
         {"type": "array", "uniqueItems": True},
         {"type": "array", "contains": {"type": "string"}},
-        {"type": "string", "format": "uri"},
+        {"type": "string", "format": "iri"},
         {"type": "string", "pattern": r"\bword\b"},
         {"$ref": "https://example.com/other.json"},
         {"type": "object", "minProperties": 3},

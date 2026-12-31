@@ -372,6 +372,27 @@ def matches(x: Regex, text: str) -> bool:
 # ------------------------------------------------------------------- printing
 
 
+def words(x: Regex, limit: int) -> list[str] | None:
+    """Every string that matches, shortest first; None if there are more than ``limit``."""
+    out: list[str] = []
+    front = [("", x)]
+    while front:
+        longer = []
+        for text, here in front:
+            if here.nullable:
+                out.append(text)
+            for lo, hi, target in arcs(here):
+                if is_empty(target):
+                    continue
+                if hi - lo >= limit:
+                    return None
+                longer += [(text + chr(cp), target) for cp in range(lo, hi + 1)]
+            if len(out) + len(longer) > limit:  # every prefix here leads to a word
+                return None
+        front = longer
+    return out
+
+
 def show(x: Regex) -> str:
     """A compact rendering for debugging; not guaranteed to be parseable."""
     op, args = x.op, x.args

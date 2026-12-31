@@ -38,6 +38,28 @@ jobs:
       - run: uv run pytest -q
       - run: uv run python examples/noise_model.py
 
+  sdks:
+    runs-on: ubuntu-latest
+    env:
+      # OpenAI's own schema check, at a fixed commit: a second opinion on what fit() sends.
+      LINT: https://raw.githubusercontent.com/openai/openai-python/3b72e6a13e23e746405fd3fe0b30746cda2c5532
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: false
+      - run: uv sync
+      - run: uv pip install openai anthropic pydantic
+      - name: Fetch OpenAI's schema check
+        run: |
+          mkdir "$RUNNER_TEMP/lint"
+          for file in check_job_inputs.py job_input_rules.json; do
+            curl -sSfL "$LINT/examples/$file" -o "$RUNNER_TEMP/lint/$file"
+          done
+          echo "OPENAI_SCHEMA_LINT=$RUNNER_TEMP/lint/check_job_inputs.py" >> "$GITHUB_ENV"
+      - run: uv run --no-sync pytest -q tests/test_providers.py tests/test_clients.py
+
   torch:
     runs-on: ubuntu-latest
     steps:

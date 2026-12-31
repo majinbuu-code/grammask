@@ -41,6 +41,24 @@ def _pick(charset: CharSet) -> int:
     return min((lo for lo, _ in charset), key=lambda cp: len(_encode(cp, True)))
 
 
+def shortest_text(regex: Regex, quoted: bool) -> bytes:
+    """The fewest bytes that spell a string of ``regex``, which must not be empty."""
+    order = count()
+    queue = [(0, next(order), regex, b"")]
+    seen = set()
+    while True:
+        _, _, here, text = heapq.heappop(queue)
+        if here in seen:
+            continue
+        seen.add(here)
+        if here.nullable:
+            return text + b'"' if quoted else text
+        for lo, hi, target in rx.arcs(here):
+            if target not in seen and not rx.is_empty(target):
+                longer = text + _encode(_pick(((lo, hi),)), quoted)
+                heapq.heappush(queue, (len(longer), next(order), target, longer))
+
+
 class Shortest:
     def __init__(self, grammar: Grammar, simpler: Callable[[tuple], tuple]):
         self.grammar = grammar
@@ -116,7 +134,7 @@ class Shortest:
         if not pending:
             key = (regex, quoted)
             if key not in self._text:
-                self._text[key] = self._dijkstra(regex, quoted)
+                self._text[key] = shortest_text(regex, quoted)
             return self._text[key]
         fits, _ = decode(pending, quoted)
         options = []
@@ -126,20 +144,3 @@ class Shortest:
                 character = _encode(both[0][0], quoted)[len(pending) :]
                 options.append(character + self._finish_text(target, quoted, b""))
         return min(options, key=len)
-
-    @staticmethod
-    def _dijkstra(regex: Regex, quoted: bool) -> bytes:
-        order = count()
-        queue = [(0, next(order), regex, b"")]
-        seen = set()
-        while True:
-            _, _, here, text = heapq.heappop(queue)
-            if here in seen:
-                continue
-            seen.add(here)
-            if here.nullable:
-                return text + b'"' if quoted else text
-            for lo, hi, target in rx.arcs(here):
-                if target not in seen and not rx.is_empty(target):
-                    longer = text + _encode(_pick(((lo, hi),)), quoted)
-                    heapq.heappush(queue, (len(longer), next(order), target, longer))
