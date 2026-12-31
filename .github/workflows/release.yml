@@ -1,0 +1,66 @@
+# Publishes to PyPI when a GitHub release is published.
+#
+# To release: set __version__ in src/grammask/__init__.py, describe the changes in
+# CHANGELOG.md, then publish a GitHub release whose tag is "v" plus that version.
+#
+# There is no API token.  PyPI trusts this file in this repository (a "trusted
+# publisher"), which has to be set up once on pypi.org:
+#   owner majinbuu-code, repository grammask, workflow release.yml, environment pypi
+#
+# Started by hand, the workflow builds and tests the package but does not publish.
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: false
+      - name: The tag has to match the version in the code
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=$(uv run --no-project python -c \
+            'import sys; sys.path.insert(0, "src"); import grammask; print(grammask.__version__)')
+          test "$TAG" = "v$version" || { echo "::error::tag $TAG, code $version"; exit 1; }
+      - run: uv build
+      - run: uvx twine check --strict dist/*
+      - name: Test the built wheel, not the source tree
+        run: |
+          uv run --isolated --no-project --with dist/*.whl --with pytest --with jsonschema \
+            pytest -q -o pythonpath=
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/grammask/
+    permissions:
+      id-token: write # lets PyPI verify that this workflow is asking
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
