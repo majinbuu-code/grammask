@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # Pinned, so that a change in the suite cannot break an unrelated commit.
+  SUITE: https://github.com/json-schema-org/JSON-Schema-Test-Suite
+  SUITE_COMMIT: b66285956f2f5aa6115e2a320061a6151672c0c6
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: false
+      - name: Fetch the official JSON Schema test suite
+        run: |
+          git init -q tests/JSON-Schema-Test-Suite
+          git -C tests/JSON-Schema-Test-Suite fetch -q --depth 1 "$SUITE" "$SUITE_COMMIT"
+          git -C tests/JSON-Schema-Test-Suite checkout -q FETCH_HEAD
+      - run: uv sync
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      - run: uv run mypy
+      - run: uv run pytest -q
+      - run: uv run python examples/noise_model.py
+
+  torch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: false
+      - run: uv sync
+      - run: uv pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: uv pip install transformers
+      - run: uv run --no-sync pytest -q tests/test_integrations.py

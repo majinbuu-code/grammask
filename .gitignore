@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.egg-info/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+tests/JSON-Schema-Test-Suite/
+.DS_Store
+uv.lock
