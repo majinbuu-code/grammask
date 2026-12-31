@@ -103,7 +103,8 @@ def test_logits_processor_with_reordered_beams():
     [{"do_sample": True}, {"num_beams": 4}, {"do_sample": True, "num_beams": 3}],
     ids=["sampling", "beam search", "beam sampling"],
 )
-def test_real_generate(options):
+@pytest.mark.parametrize("seed", range(4))
+def test_real_generate(options, seed):
     """`transformers.generate` on a tiny model with random weights."""
     torch = pytest.importorskip("torch")
     transformers = pytest.importorskip("transformers")
@@ -112,7 +113,7 @@ def test_real_generate(options):
     pieces = [b'"}', b'","', b'"age":', b'{"name":"']
     vocab = Vocab([bytes([b]) for b in range(256)] + pieces + [None], eos=260)
     grammar = Grammar.from_schema(PERSON | {"properties": SHORT_FIELDS}, whitespace=0)
-    torch.manual_seed(0)
+    torch.manual_seed(seed)
     config = transformers.GPT2Config(
         vocab_size=261, n_positions=128, n_embd=32, n_layer=2, n_head=2,
         bos_token_id=260, eos_token_id=260,

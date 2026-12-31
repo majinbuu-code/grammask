@@ -99,17 +99,17 @@ def test_grammar_is_exactly_the_schema(seed):
         validator = Draft202012Validator(schema)
         documents = [random_value(rng) for _ in range(25)]
         try:
-            verdicts = [validator.is_valid(d) for d in documents]
-        except RecursionError:
-            continue  # a $ref that leads straight back to itself
-        try:
             grammar = Grammar.from_schema(schema, property_order="any", whitespace=1)
         except UnsupportedError:
             continue
         except SchemaError as error:
+            # A $ref that leads straight back to itself sends the reference into
+            # endless recursion, so it is only asked about the other schemas.
             if "without consuming" not in str(error):
-                assert not any(verdicts), f"called unsatisfiable: {json.dumps(schema)}"
+                accepted = [d for d in documents if validator.is_valid(d)]
+                assert not accepted, f"called unsatisfiable: {json.dumps(schema)}"
             continue
+        verdicts = [validator.is_valid(d) for d in documents]
         compiled += 1
         for document, verdict in zip(documents, verdicts):
             text = dumps(document)

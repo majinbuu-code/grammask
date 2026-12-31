@@ -6,6 +6,7 @@ dependencies.
 
 from __future__ import annotations
 
+from .errors import RejectedError
 from .grammar import Grammar, Node
 from .matcher import Matcher
 from .vocab import Vocab
@@ -24,7 +25,7 @@ class GrammarLogitsProcessor:
     def __init__(self, grammar: Grammar, vocab: Vocab):
         self._matcher = Matcher(grammar, vocab)
         self._prompt: int | None = None
-        # Generated ids -> state, or None once the sequence has ended.
+        # Generated ids -> state, or None once the sequence has ended or failed.
         self._states: dict[tuple[int, ...], Node | None] = {(): grammar.start}
 
     def __call__(self, input_ids, scores):
@@ -55,5 +56,11 @@ class GrammarLogitsProcessor:
             return None  # padding after the end
         matcher = self._matcher.fork()
         matcher.state = state
-        matcher.accept(row[-1])
+        try:
+            matcher.accept(row[-1])
+        except RejectedError:
+            # Beam search needs a fixed number of candidates and, when fewer tokens
+            # than that are allowed, fills up with forbidden ones.  Their score is
+            # minus infinity, so they cannot win; let them end here.
+            return None
         return None if matcher.finished else matcher.state
