@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 (unreleased)
+## 0.2.0
 
 Works with OpenAI and Claude, not only with models that you run yourself.
 
@@ -14,6 +14,9 @@ Works with OpenAI and Claude, not only with models that you run yourself.
 - `Fit.ask` sends the request with the official SDKs, hangs up on a bad reply and asks again.
 - `grammask fit` and `grammask diff` on the command line.
 - The formats `ipv6` and `uri`.
+
+Not tested yet: the real APIs. The requests follow both companies' documentation and were tested with
+their official SDKs against a local server.
 
 ## 0.1.0
 
